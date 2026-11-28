@@ -54,49 +54,98 @@ save_pass.place(x=250, y=500)
 
 min_digits = 12
 special_characters_list = ['!', '@', '#', '$', '%', '^', '&', '*', '(', ')', '-', '_', '=', '+', '[', ']', '{', '}', '|', '\\', ':', ';', '"', "'", '<', '>', ',', '.', '?', '/']
+
+badpasswords_cursor.execute("SELECT password FROM badpasswords")
+badpasswords_list = [row[0] for row in badpasswords_cursor.fetchall()] 
 # Add your settings 
 def settings():
-    global min_digits_entry , current_settings , special_digits_entry
+    global min_digits_entry , current_settings , special_digits_entry , unsafe_passwords_entry , badpasswords_list , special_characters_list , runsafe_passwords_entry
     settings_window = tk.Toplevel(root)
     settings_window.title("Settings")
-    settings_window.geometry("400x500")
+    settings_window.geometry("600x600")
     settings_title = tk.Label(settings_window, text="Settings", font=("Arial", 30))
     settings_title.place(x=10, y=10)
     
     min_digits_label = tk.Label(settings_window, text="Minimum Digits:", font=("Arial", 20))
-    min_digits_label.place(x=50, y=80)
-
+    min_digits_label.place(x=10, y=80)
     min_digits_entry = tk.Entry(settings_window, font=("Arial", 20))
-    min_digits_entry.place(x=250, y=80, width=100, height=30)
+    min_digits_entry.place(x=200, y=80, width=300, height=30)
+    min_digits_button = tk.Button(settings_window, text="Apply", font=("Arial", 17), command=apply_min_digits)
+    min_digits_button.place(x=500, y=80, width=80, height=30)
 
     special_digits_label = tk.Label(settings_window, text="Special Characters:", font=("Arial", 20))
-    special_digits_label.place(x=15, y=120)
-
+    special_digits_label.place(x=10, y=120)
     special_digits_entry = tk.Entry(settings_window, font=("Arial", 20))
-    special_digits_entry.place(x=260, y=120, width=100, height=30)
+    special_digits_entry.place(x=243, y=120, width=257, height=30)
+    special_digits_button = tk.Button(settings_window, text="Apply", font=("Arial", 17), command=apply_special_characters)
+    special_digits_button.place(x=500, y=120, width=80, height=30)
 
-    current_settings = tk.Text(settings_window, font=("Arial", 10), height=8, width=60)
-    current_settings.place(x=0, y=200)
+    unsafe_passwords_label = tk.Label(settings_window, text="Add unsafe Password:", font=("Arial", 20))
+    unsafe_passwords_label.place(x=10, y=160)
+    unsafe_passwords_entry = tk.Entry(settings_window, font=("Arial", 20))
+    unsafe_passwords_entry.place(x=278, y=160 ,width=252, height=30)
+    unsafe_passwords_button = tk.Button(settings_window, text="Apply", font=("Arial", 17), command=apply_unsafe_passwords)
+    unsafe_passwords_button.place(x=500, y=160, width=80, height=30)
 
-    save_settings_button = tk.Button(settings_window, text="Save Settings", font=("Arial", 20), command=set_settings)
-    save_settings_button.place(x=100, y=350)
+    runsafe_passwords_label = tk.Label(settings_window, text="Remove unsafe password:", font=("Arial", 20))
+    runsafe_passwords_label.place(x=10, y=200)
+    runsafe_passwords_entry = tk.Entry(settings_window, font=("Arial", 20))
+    runsafe_passwords_entry.place(x=325, y=200, width=185, height=30)
+    runsafe_passwords_button = tk.Button(settings_window, text="Apply", font=("Arial", 17), command=apply_runsafe_passwords)
+    runsafe_passwords_button.place(x=500, y=200, width=80, height=30)
 
-def set_settings():
-    global min_digits , min_digits_entry , current_settings , special_digits_entry 
+    current_settings = tk.Text(settings_window, font=("Arial", 10), height=8, width=100)
+    current_settings.place(x=0, y=240)
+
+def apply_runsafe_passwords():
+    global runsafe_passwords_entry , current_settings , badpasswords_list , rpassword ,runsafe_passwords_entry
+    rpassword = runsafe_passwords_entry.get()
     current_settings.delete("1.0", tk.END)  # Clear the current settings box before displaying new settings
+    if rpassword in badpasswords_list:
+        badpasswords_cursor.execute('DELETE FROM badpasswords WHERE password = ?', (rpassword,))
+        badpasswords_list.remove(rpassword)
+        current_settings.insert(tk.END, f"Unsafe Password removed: {rpassword}\n")
+    elif rpassword.strip() == "":
+        current_settings.insert(tk.END,"Please enter a valid password\n")
+    else:
+        current_settings.insert(tk.END, f"Password not found in unsafe passwords list: {rpassword}\n")
+def apply_unsafe_passwords():
+    global unsafe_passwords_entry , current_settings , badpasswords_list     
+    password = unsafe_passwords_entry.get()
+    current_settings.delete("1.0", tk.END)  # Clear the current settings box before displaying new settings
+    if password in badpasswords_list:
+        current_settings.insert(tk.END,"no unsafe passwords added\n")
+    elif password.strip() == "":
+        current_settings.insert(tk.END,"Please enter a valid password\n")
+    else:
+        badpasswords_cursor.execute('INSERT INTO badpasswords (password) VALUES (?)', (password,))
+        current_settings.insert(tk.END, f"Unsafe Password added: {password}\n")
+        badpasswords_list.append(password)
+
+def apply_min_digits():
+    global min_digits , min_digits_entry , current_settings
     try:
         min_digits = int(min_digits_entry.get())
+        current_settings.delete("1.0", tk.END)  # Clear the current settings box before displaying new settings
         current_settings.insert(tk.END, f"Minimum Digits: {min_digits}\n")
     except ValueError:
+        current_settings.delete("1.0", tk.END)  # Clear the current settings box before displaying new settings
         current_settings.insert(tk.END, "Invalid input for minimum digits. Please enter a valid integer.\n")
-    try:
-        special_characters = special_digits_entry.get()
+
+def apply_special_characters():
+    global special_characters_list , special_digits_entry , current_settings
+    special_characters = special_digits_entry.get()
+    special_length = len(special_characters)
+    current_settings.delete("1.0", tk.END)  # Clear the current settings box before displaying new settings
+    if not special_characters.strip():
+        current_settings.insert(tk.END,"no special characters added\n")
+    elif special_length > 1:
+        current_settings.insert(tk.END,"Please enter only one special character\n")
+    elif special_characters:
         special_characters_list.append(special_characters)
         current_settings.insert(tk.END, f"Special Characters added: {special_characters}\n")
-    except ValueError:
-        current_settings.insert(tk.END, "Invalid input for special characters. Please enter valid characters.\n")
 def run():
-    global min_digits , special_characters
+    global min_digits , special_characters ,badpasswords_list , special_characters_list , save_pass_var , textbox , output_box
     pass_rate = 0
     common_advice = 0
     length_advice = 0
@@ -108,18 +157,17 @@ def run():
     
     password = textbox.get()
 
-    #retrieving the list of injections from the dangerous table in the injection database and storing them in a list called injection_list
-    injection_cursor.execute("SELECT injections FROM dangerous")
-    injection_list = [row[0] for row in injection_cursor.fetchall()]  
+    injection_cursor.execute(
+    "SELECT * FROM dangerous WHERE injections = ?",
+    (password,)
+)
 
-    if password in injection_list:
+    if injection_cursor.fetchone():
         output_box.insert(tk.END, "Your input is dangerous please enter a different one\n")
     else:
         pass_rate += 20
 
-        #retrieving the list of bad passwords from the badpasswords table in the badpasswords database and storing them in a list called badpasswords_list
-        badpasswords_cursor.execute("SELECT password FROM badpasswords")
-        badpasswords_list = [row[0] for row in badpasswords_cursor.fetchall()]  
+        #retrieving the list of bad passwords from the badpasswords table in the badpasswords database and storing them in a list called badpasswords_list 
 
         if password in badpasswords_list:
             common_advice += 1
