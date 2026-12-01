@@ -119,7 +119,7 @@ def apply_unsafe_passwords():
         current_settings.insert(tk.END,"Please enter a valid password\n")
     else:
         badpasswords_cursor.execute('INSERT INTO badpasswords (password) VALUES (?)', (password,))
-        current_settings.insert(tk.END, f"Unsafe Password added: {password}\n")
+        current_settings.insert(tk.END, "Unsafe Password added\n")
         badpasswords_list.append(password)
 
 def apply_min_digits():
