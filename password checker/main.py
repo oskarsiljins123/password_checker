@@ -104,7 +104,7 @@ def apply_runsafe_passwords():
     if rpassword in badpasswords_list:
         badpasswords_cursor.execute('DELETE FROM badpasswords WHERE password = ?', (rpassword,))
         badpasswords_list.remove(rpassword)
-        current_settings.insert(tk.END, f"Unsafe Password removed: {rpassword}\n")
+        current_settings.insert(tk.END, "Unsafe Password removed\n")
     elif rpassword.strip() == "":
         current_settings.insert(tk.END,"Please enter a valid password\n")
     else:
